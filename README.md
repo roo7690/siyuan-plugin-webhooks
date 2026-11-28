@@ -105,6 +105,7 @@ Le bazaar lit un dépôt **public** nommé comme le plugin (`roo7690/siyuan-plug
 
 ```sh
 make check                       # tests, build, exigences du bazaar (kernel.js dans package.zip…)
+make update-repo MSG="…"         # met à jour le dépôt GitHub avec les sources actuelles, sans release
 make release                     # dépôt public + release v<version> avec package.zip (notes : CHANGELOG.md)
 make propose BAZAAR_CONFIRM=1    # PR vers siyuan-note/bazaar (attestations : scripts/bazaar-pr.md)
 ```

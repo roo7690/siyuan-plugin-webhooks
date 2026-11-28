@@ -12,11 +12,13 @@ BAZAAR_REPO ?= siyuan-note/bazaar
 BAZAAR_FORK ?= $(GH_OWNER)/bazaar
 VERSION := $(shell node -p "require('./plugin.json').version")
 TAG := v$(VERSION)
+# Commit message of the GitHub sync: make update-repo MSG="Fix the dock"
+MSG ?= $(SIYUAN_PLUGIN_NAME) $(VERSION)
 # Plugin sources mirrored to $(PLUGIN_REPO); build outputs are left out.
 SYNC_EXCLUDES := --exclude=.git --exclude=node_modules --exclude=dist --exclude=package.zip \
 	--exclude=/index.js --exclude=/index.css --exclude=/kernel.js --exclude=/i18n/ --exclude=.eslintcache
 
-.PHONY: build test push check gh-auth publish-repo release propose publish
+.PHONY: update-repo build test push check gh-auth publish-repo release propose publish
 
 build:
 	pnpm build
@@ -54,7 +56,11 @@ publish-repo: gh-auth check
 	printf 'node_modules/\ndist/\npackage.zip\n/index.js\n/index.css\n/kernel.js\n/i18n/\n.eslintcache\n' > "$$tmp/repo/.gitignore"; \
 	git -C "$$tmp/repo" add -A; \
 	if git -C "$$tmp/repo" diff --cached --quiet; then echo "$(PLUGIN_REPO) is already up to date."; \
-	else git -C "$$tmp/repo" commit -q -m "$(SIYUAN_PLUGIN_NAME) $(VERSION)" && git -C "$$tmp/repo" push -q -u origin main && echo "Pushed the sources to $(PLUGIN_REPO)."; fi
+	else git -C "$$tmp/repo" commit -q -m "$(MSG)" && git -C "$$tmp/repo" push -q -u origin main && echo "Pushed the sources to $(PLUGIN_REPO)."; fi
+
+## Update the GitHub repository $(PLUGIN_REPO) with the current sources, without a release.
+## Works from this folder as is: no git repository is initialized here (temporary clone).
+update-repo: publish-repo
 
 ## Publish release $(TAG) with package.zip (notes from CHANGELOG.md). Bump the version first.
 release: publish-repo
