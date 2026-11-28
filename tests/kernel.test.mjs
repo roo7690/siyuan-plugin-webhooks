@@ -5,7 +5,7 @@ import {loadModule} from "./helpers.mjs";
 
 const engine = loadModule("engine");
 const sha = loadModule("sha256");
-const {WebhooksKernel} = loadModule("kernel", {"./engine": engine, "./sha256": sha}, {Date, JSON});
+const {WebhooksKernel} = loadModule("webhooks", {"./engine": engine, "./sha256": sha}, {Date, JSON});
 
 /** Manual clock: callbacks run when tick() reaches them. */
 function clock() {

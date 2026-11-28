@@ -1,7 +1,7 @@
 {
   "webhooks": "Webhooks",
   "openWebhooks": "Open webhooks",
-  "kernelNotRunning": "The kernel part of the plugin is not running: enable it (kernel plugins) and restart SiYuan if needed.",
+  "kernelNotRunning": "The kernel part of the plugin is not running. Reload the plugin; if it persists, check the SiYuan log (temp/siyuan.log).",
   "error": "Error",
   "subscriptions": "Webhooks",
   "deliveries": "Deliveries",
@@ -42,16 +42,16 @@
   "url": "URL (n8n Webhook node, Production URL)",
   "secret": "Signing secret",
   "generate": "Generate",
-  "secretHint": "Sent as X-SiYuan-Signature: sha256=HMAC(secret, body). Leave empty to send unsigned requests.",
+  "secretHint": "Proves to n8n that events come from this SiYuan: sent as X-SiYuan-Signature: sha256=HMAC(secret, body). It is not the SiYuan API token (that one lets n8n call SiYuan). With the n8n SiYuan Webhooks Trigger in automatic mode, the node sets it for you; otherwise copy it into n8n. Empty: unsigned requests.",
   "headers": "Extra headers (one per line)",
   "events": "Events",
   "documents": "Documents",
   "blocks": "Blocks",
   "databases": "Databases",
   "filters": "Filters",
-  "notebooks": "Notebooks (none selected: all)",
+  "notebooks": "Notebooks",
   "pathPrefix": "Document path starts with",
-  "databasesFilter": "Databases (none selected: all)",
+  "databasesFilter": "Databases",
   "fields": "Database fields",
   "fieldsHint": "Record updates are sent only when one of these fields changed (empty: any field).",
   "filtersHint": "Keep filtering light: conditions and actions belong in n8n.",
@@ -59,5 +59,8 @@
   "save": "Save",
   "invalidUrl": "Enter an http(s) URL.",
   "invalidHeader": "Header lines must look like Name: value",
-  "noEventSelected": "Select at least one event."
+  "noEventSelected": "Select at least one event.",
+  "allNotebooks": "All notebooks",
+  "allDatabases": "All databases",
+  "loadingChoices": "Loading…"
 }

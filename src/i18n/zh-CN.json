@@ -1,7 +1,7 @@
 {
   "webhooks": "Webhooks",
   "openWebhooks": "打开 Webhooks",
-  "kernelNotRunning": "插件的内核部分未运行：请启用内核插件，必要时重启思源。",
+  "kernelNotRunning": "插件的内核部分未运行。请重新加载插件；如仍未运行，请查看思源日志（temp/siyuan.log）。",
   "error": "错误",
   "subscriptions": "Webhooks",
   "deliveries": "投递记录",
@@ -42,16 +42,16 @@
   "url": "地址（n8n Webhook 节点的生产地址）",
   "secret": "签名密钥",
   "generate": "生成",
-  "secretHint": "以 X-SiYuan-Signature: sha256=HMAC(密钥, 正文) 发送。留空则不签名。",
+  "secretHint": "向 n8n 证明事件来自此思源：以 X-SiYuan-Signature: sha256=HMAC(密钥, 正文) 发送。它不是思源 API 令牌（后者用于 n8n 调用思源）。使用 n8n 的 SiYuan Webhooks Trigger 自动模式时由节点自动设置；否则请复制到 n8n。留空则不签名。",
   "headers": "额外请求头（每行一个）",
   "events": "事件",
   "documents": "文档",
   "blocks": "块",
   "databases": "数据库",
   "filters": "过滤",
-  "notebooks": "笔记本（未选择：全部）",
+  "notebooks": "笔记本",
   "pathPrefix": "文档路径前缀",
-  "databasesFilter": "数据库（未选择：全部）",
+  "databasesFilter": "数据库",
   "fields": "数据库字段",
   "fieldsHint": "仅当这些字段之一变更时才发送记录更新（留空：任意字段）。",
   "filtersHint": "保持轻量过滤：条件和动作请在 n8n 中处理。",
@@ -59,5 +59,8 @@
   "save": "保存",
   "invalidUrl": "请输入 http(s) 地址。",
   "invalidHeader": "请求头格式应为 名称: 值",
-  "noEventSelected": "请至少选择一个事件。"
+  "noEventSelected": "请至少选择一个事件。",
+  "allNotebooks": "全部笔记本",
+  "allDatabases": "全部数据库",
+  "loadingChoices": "加载中…"
 }

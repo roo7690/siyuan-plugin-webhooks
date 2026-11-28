@@ -11,7 +11,7 @@
     "dev:kernel": "webpack --config webpack.kernel.config.js --mode development",
     "build": "run-s build:kernel build:app",
     "build:app": "webpack --config webpack.config.js --mode production",
-    "build:kernel": "webpack --config webpack.kernel.config.js --mode production"
+    "build:kernel": "webpack --config webpack.kernel.config.js --mode production && node scripts/check-kernel.mjs dist/kernel.js"
   },
   "keywords": [
     "siyuan",

@@ -4,7 +4,7 @@
  */
 import {Dialog, fetchSyncPost, Plugin, showMessage} from "siyuan";
 import {EVENT_TYPES, normalizeConfig, type EventType, type Subscription, type WebhooksConfig} from "./engine";
-import type {Delivery} from "./kernel";
+import type {Delivery} from "./webhooks";
 import "./index.scss";
 
 const KERNEL_RUNNING = 2;
@@ -64,7 +64,11 @@ export default class WebhooksPlugin extends Plugin {
     }
 
     private async call<T>(method: string, ...params: unknown[]): Promise<T> {
-        if (!this.kernelRunning()) throw new Error(this.tr("kernelNotRunning"));
+        if (!this.kernelRunning()) {
+            // The state description carries the kernel's reason (e.g. a start error).
+            const description = this.kernel?.state?.description;
+            throw new Error(`${this.tr("kernelNotRunning")}${description ? ` (${description})` : ""}`);
+        }
         return await this.kernel.rpc.call[method](...params as []) as T;
     }
 
@@ -280,9 +284,9 @@ export default class WebhooksPlugin extends Plugin {
                         ${events.map(event => `<label class="webhooks__check"><input type="checkbox" value="${event}"${subscription.events.includes(event) ? " checked" : ""}> <code>${event}</code></label>`).join("")}</div>`).join("")}
                 </fieldset>
                 <fieldset><legend>${escapeHtml(this.tr("filters"))}</legend>
-                    <label>${escapeHtml(this.tr("notebooks"))}<select class="b3-select fn__block" multiple size="3" data-notebooks></select></label>
+                    <div class="webhooks__filter"><strong>${escapeHtml(this.tr("notebooks"))}</strong><div class="webhooks__choices" data-notebooks>${escapeHtml(this.tr("loadingChoices"))}</div></div>
                     <label>${escapeHtml(this.tr("pathPrefix"))}<input class="b3-text-field fn__block" data-path placeholder="/Projects"></label>
-                    <label>${escapeHtml(this.tr("databasesFilter"))}<select class="b3-select fn__block" multiple size="4" data-databases></select></label>
+                    <div class="webhooks__filter"><strong>${escapeHtml(this.tr("databasesFilter"))}</strong><div class="webhooks__choices" data-databases>${escapeHtml(this.tr("loadingChoices"))}</div></div>
                     <label>${escapeHtml(this.tr("fields"))}<input class="b3-text-field fn__block" data-fields placeholder="Status, Owner"><small>${escapeHtml(this.tr("fieldsHint"))}</small></label>
                     <small>${escapeHtml(this.tr("filtersHint"))}</small>
                 </fieldset>
@@ -305,15 +309,27 @@ export default class WebhooksPlugin extends Plugin {
         field("generate").addEventListener("click", () => {
             field<HTMLInputElement>("secret").value = randomSecret();
         });
-        const fill = (select: HTMLSelectElement, options: Array<{id: string; label: string;}>, selected: string[]) => {
+        // Checkbox list with an explicit "All" box: an empty selection means every item.
+        const fill = (container: HTMLElement, allLabel: string, options: Array<{id: string; label: string;}>, selected: string[]) => {
             // Keep selections that no longer exist (closed notebook, database without page).
             const known = new Set(options.map(option => option.id));
             for (const id of selected) if (!known.has(id)) options.push({id, label: id});
-            select.innerHTML = options.map(option =>
-                `<option value="${escapeHtml(option.id)}"${selected.includes(option.id) ? " selected" : ""}>${escapeHtml(option.label)}</option>`).join("");
+            container.innerHTML = `<label class="webhooks__choice webhooks__choice--all"><input type="checkbox" data-all${selected.length ? "" : " checked"}> ${escapeHtml(allLabel)}</label>` +
+                options.map(option => `<label class="webhooks__choice"><input type="checkbox" value="${escapeHtml(option.id)}"${selected.includes(option.id) ? " checked" : ""}> ${escapeHtml(option.label)}</label>`).join("");
+            const all = container.querySelector<HTMLInputElement>("[data-all]")!;
+            const items = Array.from(container.querySelectorAll<HTMLInputElement>("input[value]"));
+            all.addEventListener("change", () => {
+                if (all.checked) for (const item of items) item.checked = false;
+                else if (!items.some(item => item.checked)) all.checked = true;
+            });
+            for (const item of items) {
+                item.addEventListener("change", () => {
+                    all.checked = !items.some(other => other.checked);
+                });
+            }
         };
-        void this.notebookChoices().then(notebooks => fill(field("notebooks"), notebooks.map(item => ({id: item.id, label: item.name})), subscription.notebooks));
-        void this.databaseChoices().then(databases => fill(field("databases"), databases.map(item => ({id: item.id, label: `${item.name} — ${item.path}`})), subscription.databases));
+        void this.notebookChoices().then(notebooks => fill(field("notebooks"), this.tr("allNotebooks"), notebooks.map(item => ({id: item.id, label: item.name})), subscription.notebooks));
+        void this.databaseChoices().then(databases => fill(field("databases"), this.tr("allDatabases"), databases.map(item => ({id: item.id, label: `${item.name} — ${item.path}`})), subscription.databases));
         field("cancel").addEventListener("click", () => dialog.destroy());
         field<HTMLButtonElement>("save").addEventListener("click", async () => {
             const errorElement = root.querySelector<HTMLElement>(".webhooks__error")!;
@@ -337,7 +353,9 @@ export default class WebhooksPlugin extends Plugin {
                 errorElement.textContent = this.tr("noEventSelected");
                 return;
             }
-            const selected = (select: HTMLSelectElement) => Array.from(select.selectedOptions).map(option => option.value);
+            // Still loading, or "All": keep the stored selection / select nothing.
+            const selected = (container: HTMLElement, current: string[]) => container.querySelector("[data-all]") ?
+                Array.from(container.querySelectorAll<HTMLInputElement>("input[value]:checked")).map(input => input.value) : current;
             const next: Subscription = {
                 ...subscription,
                 name: field<HTMLInputElement>("name").value.trim(),
@@ -345,9 +363,9 @@ export default class WebhooksPlugin extends Plugin {
                 secret: field<HTMLInputElement>("secret").value.trim(),
                 headers,
                 events,
-                notebooks: selected(field("notebooks")),
+                notebooks: selected(field("notebooks"), subscription.notebooks),
                 pathPrefix: field<HTMLInputElement>("path").value.trim(),
-                databases: selected(field("databases")),
+                databases: selected(field("databases"), subscription.databases),
                 fields: field<HTMLInputElement>("fields").value.split(",").map(item => item.trim()).filter(Boolean),
             };
             try {

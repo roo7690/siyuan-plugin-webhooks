@@ -1,7 +1,7 @@
 {
   "webhooks": "Webhooks",
   "openWebhooks": "Ouvrir les webhooks",
-  "kernelNotRunning": "La partie noyau du plugin ne tourne pas : activez-la (plugins noyau) et redémarrez SiYuan si besoin.",
+  "kernelNotRunning": "La partie noyau du plugin ne tourne pas. Rechargez le plugin ; si cela persiste, consultez le journal de SiYuan (temp/siyuan.log).",
   "error": "Erreur",
   "subscriptions": "Webhooks",
   "deliveries": "Envois",
@@ -42,16 +42,16 @@
   "url": "URL (nœud Webhook n8n, URL de production)",
   "secret": "Secret de signature",
   "generate": "Générer",
-  "secretHint": "Envoyé en X-SiYuan-Signature : sha256=HMAC(secret, corps). Vide : requêtes non signées.",
+  "secretHint": "Prouve à n8n que les événements viennent de ce SiYuan : envoyé en X-SiYuan-Signature : sha256=HMAC(secret, corps). Ce n’est pas le jeton API de SiYuan (qui, lui, permet à n8n d’appeler SiYuan). Avec le nœud n8n SiYuan Webhooks Trigger en mode automatique, le nœud le règle lui-même ; sinon, recopiez-le dans n8n. Vide : requêtes non signées.",
   "headers": "En-têtes supplémentaires (un par ligne)",
   "events": "Événements",
   "documents": "Documents",
   "blocks": "Blocs",
   "databases": "Bases de données",
   "filters": "Filtres",
-  "notebooks": "Carnets (aucun sélectionné : tous)",
+  "notebooks": "Carnets",
   "pathPrefix": "Chemin du document commençant par",
-  "databasesFilter": "Bases (aucune sélectionnée : toutes)",
+  "databasesFilter": "Bases de données",
   "fields": "Champs de base",
   "fieldsHint": "Les mises à jour d’enregistrement ne sont envoyées que si l’un de ces champs a changé (vide : n’importe lequel).",
   "filtersHint": "Filtrez léger : les conditions et actions se font dans n8n.",
@@ -59,5 +59,8 @@
   "save": "Enregistrer",
   "invalidUrl": "Saisissez une URL http(s).",
   "invalidHeader": "Les en-têtes doivent être de la forme Nom: valeur",
-  "noEventSelected": "Sélectionnez au moins un événement."
+  "noEventSelected": "Sélectionnez au moins un événement.",
+  "allNotebooks": "Tous les carnets",
+  "allDatabases": "Toutes les bases",
+  "loadingChoices": "Chargement…"
 }

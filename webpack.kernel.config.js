@@ -1,4 +1,4 @@
-// Kernel part: an ES module run by the SiYuan kernel (goja), like the official plugin sample.
+// Kernel part: a classic script run by the SiYuan kernel (goja).
 const path = require("path");
 const {EsbuildPlugin} = require("esbuild-loader");
 
@@ -9,8 +9,8 @@ module.exports = (env, argv) => {
         watch: !production,
         devtool: production ? false : "inline-source-map",
         entry: {[production ? "dist/kernel" : "kernel"]: "./src/kernel.ts"},
-        experiments: {outputModule: true},
-        output: {filename: "[name].js", path: path.resolve(__dirname), library: {type: "module"}},
+        // The kernel runs kernel.js as a classic script: a plain bundle, no ES module syntax.
+        output: {filename: "[name].js", path: path.resolve(__dirname), iife: true},
         externals: {siyuan: "siyuan"},
         optimization: {minimize: production, minimizer: [new EsbuildPlugin()]},
         resolve: {extensions: [".ts", ".js", ".json"]},

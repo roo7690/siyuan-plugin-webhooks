@@ -49,6 +49,31 @@ Les champs sont désignés par leur nom dans la base. Les champs calculés par S
 
 ## Mise en place avec n8n
 
+### Recommandé : les nodes n8n-nodes-siyuan-webhooks
+
+Le paquet de nodes n8n **n8n-nodes-siyuan-webhooks** est fait pour ce plugin. Il est public :
+
+* code source : [github.com/roo7690/n8n-nodes-siyuan-webhooks](https://github.com/roo7690/n8n-nodes-siyuan-webhooks) ;
+* paquet npm : [npmjs.com/package/n8n-nodes-siyuan-webhooks](https://www.npmjs.com/package/n8n-nodes-siyuan-webhooks) ;
+* installation dans n8n : *Paramètres → Community Nodes → Install*, puis `n8n-nodes-siyuan-webhooks`.
+
+Il apporte :
+
+* **SiYuan Webhooks Trigger** : démarre le workflow sur les événements du plugin et vérifie la signature. En mode automatique (credential *SiYuan API*), **activer le workflow crée le webhook dans le plugin** (URL n8n, événements, filtres, secret généré) et le désactiver le supprime : rien à copier ni à configurer dans SiYuan.
+* **SiYuan Database** : agit en retour sur les bases par nom de champ (enregistrements) et gère les **options des champs sélection et multi-sélection** (ajout, couleur, renommage, description, suppression).
+
+```
+SiYuan Webhooks Trigger (database.record.updated, champ Status)
+  → IF  $json.changes.Status.current == "Published"
+  → SiYuan Database : Record › Update  { "Published at": "{{ $now }}" }
+```
+
+Pour le reste de l’API SiYuan (documents, blocs, tags, recherche, assets), le paquet communautaire **n8n-nodes-siyuan** (PsycoStea, non officiel) se combine avec ces nodes.
+
+**Deux secrets, deux sens** : le *secret de signature* du webhook (plugin → n8n) prouve à n8n que l’événement vient de votre SiYuan ; le *jeton API de SiYuan* (credential *SiYuan API* dans n8n → SiYuan) permet à n8n d’appeler SiYuan. Ils ne sont pas interchangeables. En mode automatique, le nœud n8n génère et enregistre lui-même le secret de signature : vous n’avez que le jeton API à fournir.
+
+### Sans ces nodes : nœud Webhook standard
+
 1. Dans n8n, créer un workflow avec un nœud **Webhook** : méthode `POST`, puis copier l’**URL de production** et activer le workflow.
 2. Dans SiYuan : bouton **Webhooks** de la barre supérieure (ou réglages du plugin) → **Ajouter un webhook** :
    * URL : l’URL de production n8n ;
@@ -56,9 +81,7 @@ Les champs sont désignés par leur nom dans la base. Les champs calculés par S
    * événements et filtres (carnets, chemin, bases, champs).
 3. **Tester** envoie un événement d’exemple (`"test": true`) ; l’onglet **Envois** montre chaque livraison, son code HTTP et son contenu, avec **Renvoyer**.
 
-### Vérifier la signature dans n8n
-
-Chaque requête porte `X-SiYuan-Signature: sha256=<HMAC-SHA256 du corps>`, ainsi que `X-SiYuan-Event` et `X-SiYuan-Delivery`. Dans le nœud Webhook, activer l’option **Raw Body**, puis ajouter un nœud **Code** (n8n auto-hébergé : `NODE_FUNCTION_ALLOW_BUILTIN=crypto`) :
+Chaque requête porte `X-SiYuan-Signature: sha256=<HMAC-SHA256 du corps>`, ainsi que `X-SiYuan-Event` et `X-SiYuan-Delivery`. Pour vérifier la signature, activer l’option **Raw Body** du nœud Webhook, puis ajouter un nœud **Code** (n8n auto-hébergé : `NODE_FUNCTION_ALLOW_BUILTIN=crypto`) :
 
 ```js
 const crypto = require("crypto");
@@ -71,10 +94,6 @@ if (received.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(r
 }
 return [{json: JSON.parse(raw)}];
 ```
-
-### Dans l’autre sens
-
-Pour que n8n **écrive** dans SiYuan (créer une page, modifier une cellule de base…), utiliser l’API HTTP de SiYuan, par exemple avec le paquet communautaire **n8n-nodes-siyuan** (non officiel). Les deux se complètent : ce plugin déclenche, n8n agit.
 
 ## Fiabilité
 
