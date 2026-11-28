@@ -1,0 +1,136 @@
+.webhooks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 72vh;
+  overflow: auto;
+}
+
+.webhooks__status {
+  background: var(--b3-theme-surface);
+  border-left: 3px solid var(--b3-card-success-color, #2e7d32);
+  border-radius: 4px;
+  font-size: 12px;
+  padding: 6px 10px;
+}
+
+.webhooks__status--warning { border-left-color: var(--b3-card-warning-color, #ed6c02); }
+.webhooks__status--error { border-left-color: var(--b3-theme-error); color: var(--b3-theme-error); }
+
+.webhooks__tabs,
+.webhooks__inline {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.webhooks__empty {
+  color: var(--b3-theme-on-surface-light);
+  padding: 32px 12px;
+  text-align: center;
+}
+
+.webhooks__item {
+  gap: 10px;
+
+  .b3-list-item__text { display: flex; flex-direction: column; line-height: 1.35; min-width: 0; }
+}
+
+.webhooks__meta {
+  color: var(--b3-theme-on-surface-light);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.webhooks__deliveries {
+  border: 1px solid var(--b3-border-color);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.webhooks__row {
+  align-items: start;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--b3-border-color);
+  color: inherit;
+  cursor: pointer;
+  display: grid;
+  font: inherit;
+  font-size: 12px;
+  gap: 10px;
+  grid-template-columns: 150px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.2fr);
+  padding: 6px 10px;
+  text-align: left;
+  width: 100%;
+
+  small { color: var(--b3-theme-error); display: block; }
+  &:hover { background: var(--b3-list-hover); }
+}
+
+.webhooks__row--head {
+  background: var(--b3-theme-surface);
+  border-top: 0;
+  cursor: default;
+  font-weight: 600;
+}
+
+.webhooks__row--delivered span:last-child { color: var(--b3-card-success-color, #2e7d32); }
+.webhooks__row--failed span:last-child { color: var(--b3-theme-error); }
+.webhooks__row--pending span:last-child { color: var(--b3-card-warning-color, #ed6c02); }
+
+.webhooks__payload {
+  background: var(--b3-theme-surface);
+  border-radius: 6px;
+  font-size: 12px;
+  max-height: 55vh;
+  overflow: auto;
+  padding: 10px;
+}
+
+.webhooks__form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 70vh;
+  overflow: auto;
+
+  > label,
+  fieldset > label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+  small { color: var(--b3-theme-on-surface-light); font-weight: normal; }
+
+  fieldset {
+    border: 1px solid var(--b3-border-color);
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  legend { font-weight: 600; padding: 0 4px; }
+}
+
+.webhooks__events {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+
+  strong { width: 100%; }
+}
+
+.webhooks__check {
+  align-items: center;
+  display: inline-flex;
+  font-weight: normal;
+  gap: 4px;
+}
+
+.webhooks__error {
+  color: var(--b3-theme-error);
+  margin: 0;
+
+  &:empty { display: none; }
+}

@@ -1,0 +1,49 @@
+{
+  "name": "siyuan-plugin-webhooks",
+  "version": "0.1.0",
+  "description": "SiYuan kernel plugin: document, block and database changes as signed webhooks (n8n).",
+  "main": "dist/index.js",
+  "scripts": {
+    "lint": "eslint . --fix --cache",
+    "test": "node --test tests/*.test.mjs",
+    "dev": "run-p dev:kernel dev:app",
+    "dev:app": "webpack --config webpack.config.js --mode development",
+    "dev:kernel": "webpack --config webpack.kernel.config.js --mode development",
+    "build": "run-s build:kernel build:app",
+    "build:app": "webpack --config webpack.config.js --mode production",
+    "build:kernel": "webpack --config webpack.kernel.config.js --mode production"
+  },
+  "keywords": [
+    "siyuan",
+    "webhooks",
+    "n8n",
+    "automation"
+  ],
+  "author": "Roosevelt Sonfack",
+  "license": "MIT",
+  "packageManager": "pnpm@11.4.0",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.7",
+    "@eslint/js": "^10.0.1",
+    "@typescript-eslint/eslint-plugin": "^8.74.0",
+    "@typescript-eslint/parser": "^8.74.0",
+    "copy-webpack-plugin": "^14.0.0",
+    "css-loader": "^7.1.5",
+    "esbuild-loader": "^4.5.0",
+    "eslint": "^10.15.0",
+    "globals": "^17.14.0",
+    "mini-css-extract-plugin": "^2.10.2",
+    "npm-run-all": "^4.1.5",
+    "sass": "^1.108.2",
+    "sass-loader": "^17.1.1",
+    "siyuan": "1.2.9",
+    "tslib": "^2.9.1",
+    "typescript": "^6.0.3",
+    "webpack": "^5.113.0",
+    "webpack-cli": "^7.3.1",
+    "zip-webpack-plugin": "^4.0.3"
+  }
+}

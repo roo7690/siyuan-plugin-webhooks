@@ -1,0 +1,24 @@
+{
+  "name": "siyuan-plugin-webhooks",
+  "author": "Roosevelt Sonfack",
+  "url": "https://github.com/roo7690/siyuan-plugin-webhooks",
+  "version": "0.1.0",
+  "minAppVersion": "3.8.12",
+  "kernels": ["windows", "linux", "darwin", "docker", "all"],
+  "backends": ["windows", "linux", "darwin", "ios", "android", "harmony", "docker", "all"],
+  "frontends": ["desktop", "browser-desktop", "desktop-window", "all"],
+  "disabledInPublish": true,
+  "displayName": {
+    "default": "Webhooks",
+    "zh-CN": "Webhooks"
+  },
+  "description": {
+    "default": "Send document, block and database changes to n8n (or any HTTP endpoint) as signed webhooks, from the kernel.",
+    "zh-CN": "从内核将文档、块和数据库的变更以签名 Webhook 发送到 n8n 或任意 HTTP 端点。"
+  },
+  "readme": {
+    "default": "README.md"
+  },
+  "icon": "icon.png",
+  "keywords": ["webhooks", "n8n", "automation", "database", "kernel"]
+}
