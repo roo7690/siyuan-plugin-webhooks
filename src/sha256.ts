@@ -111,3 +111,20 @@ export function hex(bytes: Uint8Array): string {
     for (const byte of bytes) out += byte.toString(16).padStart(2, "0");
     return out;
 }
+
+const BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+/** Standard base64 (with padding), without relying on btoa or Buffer in the kernel runtime. */
+export function base64(bytes: Uint8Array): string {
+    let out = "";
+    for (let index = 0; index < bytes.length; index += 3) {
+        const a = bytes[index];
+        const b = index + 1 < bytes.length ? bytes[index + 1] : 0;
+        const c = index + 2 < bytes.length ? bytes[index + 2] : 0;
+        const triple = (a << 16) | (b << 8) | c;
+        out += BASE64[(triple >> 18) & 63] + BASE64[(triple >> 12) & 63] +
+            (index + 1 < bytes.length ? BASE64[(triple >> 6) & 63] : "=") +
+            (index + 2 < bytes.length ? BASE64[triple & 63] : "=");
+    }
+    return out;
+}

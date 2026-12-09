@@ -1,6 +1,6 @@
 {
   "name": "siyuan-plugin-webhooks",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "SiYuan kernel plugin: document, block and database changes as signed webhooks (n8n).",
   "main": "dist/index.js",
   "scripts": {

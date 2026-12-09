@@ -165,3 +165,13 @@
   margin-bottom: 2px;
   padding-bottom: 4px;
 }
+
+.webhooks__badge {
+  background: var(--b3-theme-surface);
+  border: 1px solid var(--b3-border-color);
+  border-radius: 999px;
+  color: var(--b3-theme-on-surface-light);
+  font-size: 10px;
+  margin-left: 6px;
+  padding: 0 6px;
+}

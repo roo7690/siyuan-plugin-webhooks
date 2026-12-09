@@ -21,7 +21,7 @@ import {
     type WebhookEvent,
     type WebhooksConfig,
 } from "./engine";
-import {hex, hmacSha256} from "./sha256";
+import {base64, hex, hmacSha256, utf8} from "./sha256";
 
 const RETRY_DELAYS = [5000, 30000, 120000, 600000];
 const BLOCK_DEBOUNCE = 2000;
@@ -74,6 +74,7 @@ export class WebhooksKernel {
     private running = false;
     private lastEventAt: string | null = null;
     private lastError = "";
+    private tokenCache: {value: string; at: number;} | null = null;
     private sequence = 0;
 
     constructor(private readonly siyuan: kernel.ISiyuan, private readonly timers: Timers) {}
@@ -82,7 +83,16 @@ export class WebhooksKernel {
         return this.siyuan.plugin.name;
     }
 
+    /**
+     * Not under data/storage/petal/<plugin>/: every write there makes SiYuan reload the
+     * plugin's window part, which closed open dialogs ("Plugin lifecycle has ended").
+     * The configuration stays synchronized (data/storage); the delivery log is local (temp).
+     */
     private path(file: string): string {
+        return file === "deliveries.json" ? `/temp/${this.name}/${file}` : `/data/storage/${this.name}/${file}`;
+    }
+
+    private legacyPath(file: string): string {
         return `/data/storage/petal/${this.name}/${file}`;
     }
 
@@ -99,11 +109,11 @@ export class WebhooksKernel {
         return result.data;
     }
 
-    private async readJSON(file: string): Promise<unknown> {
+    private async readJSON(file: string, path = this.path(file)): Promise<unknown> {
         const response = await this.siyuan.client.fetch("/api/file/getFile", {
             method: "POST",
             headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({path: this.path(file)}),
+            body: JSON.stringify({path}),
         });
         if (response.status !== 200) return undefined;
         const text = await response.text();
@@ -156,7 +166,18 @@ export class WebhooksKernel {
 
     async start(): Promise<void> {
         this.running = true;
-        this.config = normalizeConfig(await this.readJSON("webhooks.json") ?? DEFAULT_CONFIG);
+        let stored = await this.readJSON("webhooks.json");
+        if (stored === undefined) {
+            // One-time migration from the former location (data/storage/petal/<plugin>/).
+            stored = await this.readJSON("webhooks.json", this.legacyPath("webhooks.json"));
+            if (stored !== undefined) {
+                await this.writeJSON("webhooks.json", normalizeConfig(stored));
+                for (const file of ["webhooks.json", "deliveries.json"]) {
+                    await this.api("/api/file/removeFile", {path: this.legacyPath(file)}).catch((): void => undefined);
+                }
+            }
+        }
+        this.config = normalizeConfig(stored ?? DEFAULT_CONFIG);
         const log = await this.readJSON("deliveries.json");
         if (Array.isArray(log)) this.deliveries.push(...(log as Delivery[]).slice(0, LOG_SIZE));
         await this.baseline();
@@ -229,6 +250,10 @@ export class WebhooksKernel {
             socket.onmessage = event => {
                 if (typeof event.data === "string") void this.onPush(event.data).catch(error => this.fail(error));
             };
+            // SiYuan closes sessions that do not answer its pings (about every minute).
+            socket.onping = event => {
+                void socket.pong(event.data).catch((): void => undefined);
+            };
             socket.onclose = () => this.reconnect();
             socket.onerror = () => this.reconnect();
             this.socket = socket;
@@ -247,7 +272,7 @@ export class WebhooksKernel {
         this.reconnectTimer = this.timers.setTimeout(() => {
             this.reconnectTimer = null;
             void this.connect();
-        }, 10000);
+        }, 3000);
     }
 
     async onPush(text: string): Promise<void> {
@@ -488,11 +513,17 @@ export class WebhooksKernel {
 
     /* --------------------------------------------------------------- delivery */
 
-    emit(event: WebhookEvent): void {
+    /** Deliver an event to every matching subscription; returns how many matched. */
+    emit(event: WebhookEvent): number {
         this.lastEventAt = new Date(this.timers.now()).toISOString();
+        let matched = 0;
         for (const subscription of this.config.subscriptions) {
-            if (matches(subscription, event)) this.enqueue(subscription, event, false);
+            if (matches(subscription, event)) {
+                this.enqueue(subscription, event, false);
+                matched++;
+            }
         }
+        return matched;
     }
 
     private enqueue(subscription: Subscription, event: WebhookEvent, test: boolean): Delivery {
@@ -519,7 +550,11 @@ export class WebhooksKernel {
             "X-SiYuan-Event": delivery.event,
             "X-SiYuan-Delivery": delivery.id,
         };
-        if (subscription?.secret) headers["X-SiYuan-Signature"] = `sha256=${hex(hmacSha256(subscription.secret, delivery.body))}`;
+        // Signing key: the webhook's own secret, or by default the SiYuan API token,
+        // which receivers holding that token (n8n-nodes-siyuan-webhooks) verify. Only the
+        // HMAC travels, never the key.
+        const key = subscription?.secret || await this.apiToken();
+        if (key) headers["X-SiYuan-Signature"] = `sha256=${hex(hmacSha256(key, delivery.body))}`;
         let retry = false;
         try {
             // Through the kernel: works for n8n on a private network as well as on the Internet.
@@ -529,8 +564,10 @@ export class WebhooksKernel {
                 timeout: 15000,
                 contentType: "application/json",
                 headers: Object.entries(headers).map(([name, value]) => ({[name]: value})),
-                payload: delivery.body,
-                payloadEncoding: "text",
+                // Base64, not "text": SiYuan 3.8.12 sends no body at all for "text" (an empty
+                // Go switch case). Base64 is decoded and sent byte for byte: exactly what was signed.
+                payload: base64(utf8(delivery.body)),
+                payloadEncoding: "base64",
             });
             delivery.httpStatus = response.status;
             if (response.status >= 200 && response.status < 300) {
@@ -554,6 +591,16 @@ export class WebhooksKernel {
         }
         delivery.updatedAt = new Date(this.timers.now()).toISOString();
         this.scheduleLog();
+    }
+
+    /** SiYuan API token (Settings → About), cached one minute so that a new token is picked up. */
+    private async apiToken(): Promise<string> {
+        if (this.tokenCache && this.timers.now() - this.tokenCache.at < 60000) return this.tokenCache.value;
+        const data = await this.api<{conf?: {api?: {token?: string;};}; api?: {token?: string;};}>("/api/system/getConf")
+            .catch((): undefined => undefined);
+        const value = data?.conf?.api?.token || data?.api?.token || "";
+        this.tokenCache = {value, at: this.timers.now()};
+        return value;
     }
 
     async test(subscriptionId: string, event?: EventType): Promise<Omit<Delivery, "body"> & {body: string;}> {

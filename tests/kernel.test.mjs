@@ -49,10 +49,10 @@ function database(status) {
     };
 }
 
-function harness({webhookStatus = [200], config} = {}) {
+function harness({webhookStatus = [200], config, legacy = false} = {}) {
     const time = clock();
     const state = {
-        files: {"/data/storage/petal/siyuan-plugin-webhooks/webhooks.json": JSON.stringify(config)},
+        files: {[legacy ? "/data/storage/petal/siyuan-plugin-webhooks/webhooks.json" : "/data/storage/siyuan-plugin-webhooks/webhooks.json"]: JSON.stringify(config)},
         status: "Draft",
         avUpdated: 100,
         sent: [],
@@ -70,6 +70,8 @@ function harness({webhookStatus = [200], config} = {}) {
                 return content === undefined ? {status: 202, text: async () => "{\"code\":404,\"msg\":\"not found\"}"} : {status: 200, text: async () => content};
             }
             case "/api/sqlite/flushTransaction": return ok(null);
+            case "/api/system/getConf": return ok({conf: {api: {token: "api-token"}}});
+            case "/api/file/removeFile": delete state.files[body.path]; return ok(null);
             case "/api/query/sql": {
                 if (/MAX\(created\)/.test(body.stmt)) return ok([{created: state.docs.map(doc => doc.created).sort().pop()}]);
                 if (/type = 'd' AND created >/.test(body.stmt)) {
@@ -83,7 +85,9 @@ function harness({webhookStatus = [200], config} = {}) {
             case "/api/av/getAttributeView": return ok({av: database(state.status)});
             case "/api/av/getAttributeViewBoundBlockIDsByItemIDs": return ok({"20260101000001-record1": "20260101000002-block01"});
             case "/api/network/forwardProxy": {
-                state.sent.push(body);
+                // Like SiYuan: only the base64 encoding carries the body ("text" sends nothing).
+                assert.equal(body.payloadEncoding, "base64");
+                state.sent.push({...body, payload: Buffer.from(body.payload, "base64").toString("utf8")});
                 return ok({status: state.webhookStatus.shift() ?? 200, body: "ok"});
             }
             default: throw new Error(`unexpected ${path}`);
@@ -129,7 +133,7 @@ test("a database field change is delivered once to n8n, signed, with the standar
     const request = h.state.sent[0];
     const payload = JSON.parse(request.payload);
     assert.equal(request.url, SUBSCRIPTION.url);
-    assert.equal(request.payloadEncoding, "text", "the signed bytes are sent unchanged");
+    assert.equal(request.payloadEncoding, "base64", "base64: SiYuan sends the decoded bytes, exactly what was signed");
     assert.equal(payload.event, "database.record.updated");
     assert.equal(payload.databaseId, "20260101000000-tasksdb");
     assert.equal(payload.recordId, "20260101000001-record1");
@@ -223,8 +227,31 @@ test("the test button sends a flagged sample and saved configurations are persis
     assert.equal(delivery.status, "delivered");
     assert.equal(JSON.parse(h.state.sent[0].payload).test, true);
     await h.kernel.saveConfig({subscriptions: [{...SUBSCRIPTION, name: "renamed", events: ["block.created"]}]});
-    const stored = JSON.parse(h.state.files["/data/storage/petal/siyuan-plugin-webhooks/webhooks.json"]);
+    const stored = JSON.parse(h.state.files["/data/storage/siyuan-plugin-webhooks/webhooks.json"]);
     assert.equal(stored.subscriptions[0].name, "renamed");
     await h.kernel.stop();
-    assert.ok(h.state.files["/data/storage/petal/siyuan-plugin-webhooks/deliveries.json"], "the delivery log is saved");
+    assert.ok(h.state.files["/temp/siyuan-plugin-webhooks/deliveries.json"], "the delivery log is saved, outside the plugin's watched data folder");
+    assert.ok(Object.keys(h.state.files).every(path => !path.includes("/petal/")), "nothing written under data/storage/petal");
+});
+
+test("a configuration in the former petal folder is migrated once, then removed", async () => {
+    const h = harness({legacy: true, config: {subscriptions: [{...SUBSCRIPTION, events: ["document.deleted"]}]}});
+    await h.kernel.start();
+    assert.equal(h.kernel.config.subscriptions[0].id, "s1");
+    assert.ok(h.state.files["/data/storage/siyuan-plugin-webhooks/webhooks.json"]);
+    assert.equal(h.state.files["/data/storage/petal/siyuan-plugin-webhooks/webhooks.json"], undefined);
+    await h.kernel.stop();
+});
+
+
+test("without its own secret, a webhook is signed with the SiYuan API token (never sent)", async () => {
+    const h = harness({config: {subscriptions: [{...SUBSCRIPTION, secret: "", events: ["document.deleted"]}]}});
+    await h.kernel.start();
+    await h.push("removeDoc", {ids: ["20260101000003-doc0001"]});
+    await h.time.tick(10);
+    const request = h.state.sent[0];
+    const headers = Object.assign({}, ...request.headers);
+    assert.equal(headers["X-SiYuan-Signature"], `sha256=${createHmac("sha256", "api-token").update(request.payload).digest("hex")}`);
+    assert.ok(!JSON.stringify(request).includes("api-token"), "the token itself is not in the request");
+    await h.kernel.stop();
 });

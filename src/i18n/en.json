@@ -40,9 +40,9 @@
   "redelivered": "Sent again",
   "name": "Name",
   "url": "URL (n8n Webhook node, Production URL)",
-  "secret": "Signing secret",
+  "secret": "Signing secret (optional)",
   "generate": "Generate",
-  "secretHint": "Proves to n8n that events come from this SiYuan: sent as X-SiYuan-Signature: sha256=HMAC(secret, body). It is not the SiYuan API token (that one lets n8n call SiYuan). With the n8n SiYuan Webhooks Trigger in automatic mode, the node sets it for you; otherwise copy it into n8n. Empty: unsigned requests.",
+  "secretHint": "Every request carries X-SiYuan-Signature: sha256=HMAC(key, body). Leave empty (recommended): the key is the SiYuan API token, which the n8n nodes n8n-nodes-siyuan-webhooks already hold in their “SiYuan API” credential; the token itself is never sent. Set a custom secret only for other receivers.",
   "headers": "Extra headers (one per line)",
   "events": "Events",
   "documents": "Documents",
@@ -62,5 +62,7 @@
   "noEventSelected": "Select at least one event.",
   "allNotebooks": "All notebooks",
   "allDatabases": "All databases",
-  "loadingChoices": "Loading…"
+  "loadingChoices": "Loading…",
+  "secretPlaceholder": "Empty: signed with the SiYuan API token",
+  "managedByN8nHint": "Managed by the n8n SiYuan Webhooks Trigger: created when its workflow is activated (or while a test listens), removed when it is deactivated (or the test ends)."
 }

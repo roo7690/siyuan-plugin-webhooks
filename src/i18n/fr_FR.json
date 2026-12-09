@@ -40,9 +40,9 @@
   "redelivered": "Renvoyé",
   "name": "Nom",
   "url": "URL (nœud Webhook n8n, URL de production)",
-  "secret": "Secret de signature",
+  "secret": "Secret de signature (facultatif)",
   "generate": "Générer",
-  "secretHint": "Prouve à n8n que les événements viennent de ce SiYuan : envoyé en X-SiYuan-Signature : sha256=HMAC(secret, corps). Ce n’est pas le jeton API de SiYuan (qui, lui, permet à n8n d’appeler SiYuan). Avec le nœud n8n SiYuan Webhooks Trigger en mode automatique, le nœud le règle lui-même ; sinon, recopiez-le dans n8n. Vide : requêtes non signées.",
+  "secretHint": "Chaque requête porte X-SiYuan-Signature : sha256=HMAC(clé, corps). Laissez vide (recommandé) : la clé est le jeton API SiYuan, que les nodes n8n n8n-nodes-siyuan-webhooks ont déjà dans leur credential « SiYuan API » ; le jeton lui-même n’est jamais envoyé. Ne mettez un secret personnalisé que pour d’autres récepteurs.",
   "headers": "En-têtes supplémentaires (un par ligne)",
   "events": "Événements",
   "documents": "Documents",
@@ -62,5 +62,7 @@
   "noEventSelected": "Sélectionnez au moins un événement.",
   "allNotebooks": "Tous les carnets",
   "allDatabases": "Toutes les bases",
-  "loadingChoices": "Chargement…"
+  "loadingChoices": "Chargement…",
+  "secretPlaceholder": "Vide : signé avec le jeton API SiYuan",
+  "managedByN8nHint": "Géré par le nœud n8n SiYuan Webhooks Trigger : créé quand son workflow est activé (ou pendant l’écoute d’un test), supprimé quand il est désactivé (ou à la fin du test)."
 }

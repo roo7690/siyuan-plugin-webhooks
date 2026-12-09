@@ -70,14 +70,16 @@ SiYuan Webhooks Trigger (database.record.updated, champ Status)
 
 Pour le reste de l’API SiYuan (documents, blocs, tags, recherche, assets), le paquet communautaire **n8n-nodes-siyuan** (PsycoStea, non officiel) se combine avec ces nodes.
 
-**Deux secrets, deux sens** : le *secret de signature* du webhook (plugin → n8n) prouve à n8n que l’événement vient de votre SiYuan ; le *jeton API de SiYuan* (credential *SiYuan API* dans n8n → SiYuan) permet à n8n d’appeler SiYuan. Ils ne sont pas interchangeables. En mode automatique, le nœud n8n génère et enregistre lui-même le secret de signature : vous n’avez que le jeton API à fournir.
+**Cycle de vie des webhooks créés par n8n** (badge *n8n* dans la liste) : celui de production existe tant que le workflow est actif ; celui de test (suffixe « (test) ») n’existe que pendant « Listen for test event ». n8n les retire ensuite de lui-même. Les webhooks créés à la main dans le plugin ne sont jamais modifiés ni supprimés par n8n.
+
+**Une seule clé** : le plugin signe chaque requête avec le *jeton API de SiYuan* (HMAC du corps, le jeton n’est jamais envoyé), et les nodes vérifient avec le même jeton, celui de leur credential *SiYuan API*. Laissez vide le *secret de signature* des webhooks destinés à ces nodes.
 
 ### Sans ces nodes : nœud Webhook standard
 
 1. Dans n8n, créer un workflow avec un nœud **Webhook** : méthode `POST`, puis copier l’**URL de production** et activer le workflow.
 2. Dans SiYuan : bouton **Webhooks** de la barre supérieure (ou réglages du plugin) → **Ajouter un webhook** :
    * URL : l’URL de production n8n ;
-   * secret de signature : généré automatiquement, à recopier dans n8n ;
+   * secret de signature : à remplir avec un secret de votre choix, à recopier dans n8n (vide, la requête est signée avec le jeton API SiYuan) ;
    * événements et filtres (carnets, chemin, bases, champs).
 3. **Tester** envoie un événement d’exemple (`"test": true`) ; l’onglet **Envois** montre chaque livraison, son code HTTP et son contenu, avec **Renvoyer**.
 
@@ -99,7 +101,7 @@ return [{json: JSON.parse(raw)}];
 
 * Livraison par le noyau SiYuan (`/api/network/forwardProxy`) : un n8n sur réseau privé (Docker) comme sur Internet fonctionne.
 * Réessais après 5 s, 30 s, 2 min et 10 min pour les erreurs réseau, `5xx`, `408` et `429` ; pas de réessai pour les autres `4xx`.
-* Journal des 200 derniers envois, conservé dans `data/storage/petal/siyuan-plugin-webhooks/`.
+* Journal des 200 derniers envois, conservé dans `temp/siyuan-plugin-webhooks/` (local, non synchronisé). La configuration est dans `data/storage/siyuan-plugin-webhooks/` (synchronisée).
 
 ## Détection et limites
 
@@ -115,18 +117,8 @@ return [{json: JSON.parse(raw)}];
 pnpm install
 pnpm test        # moteur, signature, partie noyau simulée
 pnpm build       # dist/ + package.zip (index.js et kernel.js)
-make push        # copie dans le conteneur SiYuan (voir Makefile)
 ```
 
-### Publication sur la place de marché
+### Installation manuelle
 
-Le bazaar lit un dépôt **public** nommé comme le plugin (`roo7690/siyuan-plugin-webhooks`) dont la dernière release contient `package.zip`. Les commandes passent par la CLI GitHub (`gh auth login` une fois) et ne créent aucun dépôt Git dans ce dossier : les sources sont copiées dans un clone temporaire.
-
-```sh
-make check                       # tests, build, exigences du bazaar (kernel.js dans package.zip…)
-make update-repo MSG="…"         # met à jour le dépôt GitHub avec les sources actuelles, sans release
-make release                     # dépôt public + release v<version> avec package.zip (notes : CHANGELOG.md)
-make propose BAZAAR_CONFIRM=1    # PR vers siyuan-note/bazaar (attestations : scripts/bazaar-pr.md)
-```
-
-Pour une mise à jour, augmenter `version` dans `plugin.json` et `package.json`, ajouter une section au CHANGELOG, puis `make release` : le bazaar récupère la nouvelle release tout seul.
+Hors place de marché : copier le contenu de `dist/` (après `pnpm build`) dans `<espace de travail SiYuan>/data/plugins/siyuan-plugin-webhooks/`, puis recharger le plugin ou redémarrer SiYuan (la partie noyau démarre avec lui). Pour une mise à jour, augmenter `version` dans `plugin.json` et `package.json` et ajouter une section au CHANGELOG ; chaque release publie `package.zip`.

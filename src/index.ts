@@ -144,22 +144,26 @@ export default class WebhooksPlugin extends Plugin {
             item.className = "b3-list-item webhooks__item";
             item.innerHTML = `<input type="checkbox" class="b3-switch" ${subscription.enabled ? "checked" : ""} aria-label="${escapeHtml(this.tr("enabled"))}">
                 <span class="b3-list-item__text"><strong>${escapeHtml(subscription.name || subscription.url || this.tr("untitled"))}</strong>
+                    ${subscription.id.startsWith("n8n-") ? `<span class="webhooks__badge" title="${escapeHtml(this.tr("managedByN8nHint"))}">n8n</span>` : ""}
                     <span class="webhooks__meta">${escapeHtml(subscription.url)} · ${subscription.events.length} ${escapeHtml(this.tr("eventsCount"))}${subscription.secret ? " · HMAC" : ""}</span></span>
                 <button class="b3-button b3-button--outline" data-test>${escapeHtml(this.tr("test"))}</button>
                 <span class="b3-list-item__action" data-edit aria-label="${escapeHtml(this.tr("edit"))}"><svg><use xlink:href="#iconEdit"></use></svg></span>
                 <span class="b3-list-item__action" data-delete aria-label="${escapeHtml(this.tr("delete"))}"><svg><use xlink:href="#iconTrashcan"></use></svg></span>`;
-            const save = async (next: Subscription[]) => {
-                this.config = await this.call<WebhooksConfig>("saveConfig", {...this.config, subscriptions: next});
+            // Apply a change to the CURRENT configuration: n8n may have added or removed
+            // webhooks since this window opened, and a stale list would erase them.
+            const save = async (change: (subscriptions: Subscription[]) => Subscription[]) => {
+                const current = normalizeConfig(await this.call("getConfig"));
+                this.config = await this.call<WebhooksConfig>("saveConfig", {...current, subscriptions: change(current.subscriptions)});
                 await refresh();
             };
             item.querySelector<HTMLInputElement>("input")!.addEventListener("change", event => {
                 const enabled = (event.target as HTMLInputElement).checked;
-                void save(this.config.subscriptions.map(item => item.id === subscription.id ? {...item, enabled} : item)).catch(error => this.report(error));
+                void save(subscriptions => subscriptions.map(item => item.id === subscription.id ? {...item, enabled} : item)).catch(error => this.report(error));
             });
             item.querySelector("[data-edit]")!.addEventListener("click", () => this.openEditor(subscription, refresh));
             item.querySelector("[data-delete]")!.addEventListener("click", () => {
                 if (!window.confirm(this.tr("confirmDelete").replace("{name}", subscription.name || subscription.url))) return;
-                void save(this.config.subscriptions.filter(item => item.id !== subscription.id)).catch(error => this.report(error));
+                void save(subscriptions => subscriptions.filter(item => item.id !== subscription.id)).catch(error => this.report(error));
             });
             item.querySelector<HTMLButtonElement>("[data-test]")!.addEventListener("click", event => {
                 const button = event.currentTarget as HTMLButtonElement;
@@ -260,7 +264,8 @@ export default class WebhooksPlugin extends Plugin {
 
     private openEditor(existing: Subscription | undefined, refresh: () => Promise<void>) {
         const subscription: Subscription = existing ? JSON.parse(JSON.stringify(existing)) : {
-            id: newID(), name: "", enabled: true, url: "", secret: randomSecret(), headers: {},
+            // Empty secret: signed with the SiYuan API token (what the n8n nodes verify).
+            id: newID(), name: "", enabled: true, url: "", secret: "", headers: {},
             events: ["database.record.updated"], notebooks: [], pathPrefix: "", databases: [], fields: [],
         };
         const groups: Array<[string, EventType[]]> = [
@@ -275,7 +280,7 @@ export default class WebhooksPlugin extends Plugin {
                 <label>${escapeHtml(this.tr("name"))}<input class="b3-text-field fn__block" data-name placeholder="n8n — Published tasks"></label>
                 <label>${escapeHtml(this.tr("url"))}<input class="b3-text-field fn__block" data-url placeholder="https://n8n.example.com/webhook/…"></label>
                 <label>${escapeHtml(this.tr("secret"))}
-                    <span class="webhooks__inline"><input class="b3-text-field fn__flex-1" data-secret>
+                    <span class="webhooks__inline"><input class="b3-text-field fn__flex-1" data-secret placeholder="${escapeHtml(this.tr("secretPlaceholder"))}">
                     <button class="b3-button b3-button--outline" data-generate>${escapeHtml(this.tr("generate"))}</button></span>
                     <small>${escapeHtml(this.tr("secretHint"))}</small></label>
                 <label>${escapeHtml(this.tr("headers"))}<textarea class="b3-text-field fn__block" rows="2" data-headers placeholder="Authorization: Bearer …"></textarea></label>

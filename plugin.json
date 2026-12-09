@@ -2,7 +2,7 @@
   "name": "siyuan-plugin-webhooks",
   "author": "Roosevelt Sonfack",
   "url": "https://github.com/roo7690/siyuan-plugin-webhooks",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "minAppVersion": "3.8.12",
   "kernels": ["windows", "linux", "darwin", "docker", "all"],
   "backends": ["windows", "linux", "darwin", "ios", "android", "harmony", "docker", "all"],

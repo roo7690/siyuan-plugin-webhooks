@@ -90,3 +90,10 @@ test("the configuration is sanitized and tells what to watch", () => {
     assert.equal(watched.blocks, false, "a subscription without URL watches nothing");
     assert.deepEqual([...watched.databases], ["db1"]);
 });
+
+
+test("base64 encodes UTF-8 bytes exactly like Node", () => {
+    for (const text of ["", "a", "ab", "abc", "n8n — siyuan / é 漢字 🚀", "x".repeat(1001)]) {
+        assert.equal(sha.base64(sha.utf8(text)), Buffer.from(text, "utf8").toString("base64"));
+    }
+});

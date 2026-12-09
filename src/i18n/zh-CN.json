@@ -40,9 +40,9 @@
   "redelivered": "已重新发送",
   "name": "名称",
   "url": "地址（n8n Webhook 节点的生产地址）",
-  "secret": "签名密钥",
+  "secret": "签名密钥（可选）",
   "generate": "生成",
-  "secretHint": "向 n8n 证明事件来自此思源：以 X-SiYuan-Signature: sha256=HMAC(密钥, 正文) 发送。它不是思源 API 令牌（后者用于 n8n 调用思源）。使用 n8n 的 SiYuan Webhooks Trigger 自动模式时由节点自动设置；否则请复制到 n8n。留空则不签名。",
+  "secretHint": "每个请求都带有 X-SiYuan-Signature: sha256=HMAC(密钥, 正文)。建议留空：密钥即思源 API 令牌，n8n 节点 n8n-nodes-siyuan-webhooks 的“SiYuan API”凭据中已包含该令牌；令牌本身不会被发送。仅在使用其他接收端时设置自定义密钥。",
   "headers": "额外请求头（每行一个）",
   "events": "事件",
   "documents": "文档",
@@ -62,5 +62,7 @@
   "noEventSelected": "请至少选择一个事件。",
   "allNotebooks": "全部笔记本",
   "allDatabases": "全部数据库",
-  "loadingChoices": "加载中…"
+  "loadingChoices": "加载中…",
+  "secretPlaceholder": "留空：使用思源 API 令牌签名",
+  "managedByN8nHint": "由 n8n 的 SiYuan Webhooks Trigger 管理：工作流启用时（或测试监听期间）创建，停用时（或测试结束时）删除。"
 }
